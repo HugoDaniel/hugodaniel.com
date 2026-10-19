@@ -193,10 +193,11 @@ and I left the rule engine out of the browser compiler entirely (88 KB).</li>
 <li><strong>Multi-file documents.</strong> No import form; keep each document single-file.
 Compile-time reuse across files means generating the SJON source (the
 S-expression language PNGine reads) with your own tooling.</li>
-<li><strong>Timeline authoring.</strong> The payload format has an animation table and the
-runtime reads it (<code dir="auto">p.animation</code>, <code dir="auto">p.duration</code>), but no SJON form emits one.
-Sequencing is a JavaScript concern today:
-<a href="/pages/pngine/docs/js-api/#animation-timeline"><code dir="auto">setFrame</code></a> over multiple
+<li><strong>Timeline authoring.</strong> The payload format has an animation table (a scene
+timeline the embedded executor can select frames from), but no SJON form
+emits one and the JavaScript runtime does not read it. Sequencing is a
+JavaScript concern today:
+<a href="/pages/pngine/docs/js-api/#sequencing-frames"><code dir="auto">setFrame</code></a> over multiple
 <code dir="auto">(frame …)</code> definitions.</li>
 <li><strong>Shader composition.</strong> One <code dir="auto">(shader-module …)</code> is one WGSL compilation
 unit; the triangle’s <code dir="auto">vs</code> and <code dir="auto">fs</code> sharing a module is the only composition

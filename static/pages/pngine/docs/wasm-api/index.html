@@ -160,6 +160,21 @@ executor answers on the right:</p>
 <td>Restore a saved counter around ephemeral renders, so a thumbnail render does not shift pool phase. Absent on older binaries; feature-detect</td>
 </tr>
 <tr>
+<td><code dir="auto">getFrameCount</code></td>
+<td><code dir="auto">() → u32</code></td>
+<td>How many <code dir="auto">(frame …)</code> definitions <code dir="auto">init()</code> indexed; <code dir="auto">0</code> before a successful init. Absent on binaries older than September 2026; feature-detect</td>
+</tr>
+<tr>
+<td><code dir="auto">getFrameNameId</code></td>
+<td><code dir="auto">(index: u32) → u32</code></td>
+<td>The string-table id of frame <code dir="auto">index</code>’s name, in definition order; <code dir="auto">0xFFFFFFFF</code> past the count. A u32 result crosses into JavaScript as a signed i32, so that sentinel reads as <code dir="auto">-1</code> until masked with <code dir="auto">&gt;&gt;&gt; 0</code></td>
+</tr>
+<tr>
+<td><code dir="auto">setFrame</code></td>
+<td><code dir="auto">(index: u32) → u32</code></td>
+<td>Pin the frame <code dir="auto">frame()</code> renders; <code dir="auto">0xFFFFFFFF</code> releases the pin. <code dir="auto">0</code> ok, <code dir="auto">1</code> not initialized, <code dir="auto">2</code> out of range (the pin is left as it was). Outranks the animation table; cleared by <code dir="auto">init()</code>. What <code dir="auto">setFrame(p, name)</code> in the <a href="/pages/pngine/docs/js-api/#sequencing-frames">JavaScript API</a> lands on</td>
+</tr>
+<tr>
 <td><code dir="auto">getAbiVersion</code></td>
 <td><code dir="auto">() → u32</code></td>
 <td>Read as <code dir="auto">exports.getAbiVersion?.() ?? 1</code>; a binary without the export is v1</td>
@@ -259,7 +274,7 @@ binary; <code dir="auto">pngine/core</code> (26.6 KB) executes the command buffe
 <tr>
 <td><code dir="auto">createCoreDispatcher(device, ctx)</code></td>
 <td><code dir="auto">pngine/core</code></td>
-<td>The GPU dispatcher: <code dir="auto">setMemory</code>, <code dir="auto">execute(ptr)</code>, <code dir="auto">setUniform(s)</code>, <code dir="auto">setTime</code>, <code dir="auto">setCanvasSize</code>, <code dir="auto">setDebug</code>, <code dir="auto">destroy</code></td>
+<td>The GPU dispatcher: <code dir="auto">setMemory</code>, <code dir="auto">execute(ptr)</code>, <code dir="auto">setUniform(s)</code>, <code dir="auto">setTime</code>, <code dir="auto">setFrameCounter</code>, <code dir="auto">setPointer</code>, <code dir="auto">setCanvasSize</code>, <code dir="auto">setOnError</code>, <code dir="auto">setDebug</code>, <code dir="auto">destroy</code></td>
 </tr>
 <tr>
 <td><code dir="auto">getDevice(adapter?)</code></td>

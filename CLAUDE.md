@@ -202,3 +202,7 @@ Pages are standalone web applications in `static/pages/`. They are served as-is 
 - Each page manages its own dependencies
 - No build step required (unless using a framework like SvelteKit)
 - For boreDOM-based apps, copy `boreDOM.js` and set up importmap
+
+### Guidelines for new posts ideas
+
+Will this improve the reader's next program? Will it deepen their understanding of their last program? Will it be more interesting in five or ten years? Is this compelling material that will seed a discussion, or is it just an artifact?

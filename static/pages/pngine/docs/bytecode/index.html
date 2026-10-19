@@ -672,7 +672,7 @@ source; the payload offsets above locate them.</p>
 </tr>
 <tr>
 <td>Animation</td>
-<td>Scene timeline (flags, duration, scene list). The runtime reads it, but no SJON form emits one today; see <a href="/pages/pngine/docs/js-api/#animation-timeline">JavaScript API</a></td>
+<td>Scene timeline (flags, duration, scene list). The embedded executor selects frames from it; no SJON form emits one today, and the JavaScript runtime does not read it. Frames are sequenced from JavaScript instead; see <a href="/pages/pngine/docs/js-api/#sequencing-frames">JavaScript API</a></td>
 <td><a href="https://github.com/HugoDaniel/pngine/blob/main/src/bytecode/animation_table.zig"><code dir="auto">src/bytecode/animation_table.zig</code></a></td>
 </tr>
 <tr>

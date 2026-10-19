@@ -137,6 +137,54 @@ echo "  unique visitors  $UNIQ   (today: $TUNIQ)"
 echo "  feed readers     $FEEDN unique IPs fetched /atom.xml"
 echo "  total requests   $REQS (incl. bots and assets)"
 
+# ---------------------------------------------------------------- e-mail list
+
+# The subscribe form posts to listmonk (listas.hugodaniel.com), which keeps its
+# subscribers in the local Postgres. The DB password lives only in listmonk's
+# config, so it is read from there for this one psql call and never stored.
+#
+# "reachable" is who the next campaign would go to, by listmonk's own rule: a
+# single opt-in list mails everyone who has not unsubscribed, a double opt-in
+# list only those who clicked the confirmation link. Blocklisted never.
+LIST_UUID=${LIST_UUID:-3ba4cbbf-cb6d-4f83-a4d1-b88e169fa120}
+LISTMONK_CONF=${LISTMONK_CONF:-/var/listmonk/config.toml}
+
+LISTROW=$(PGPASSWORD=$(doas awk -F'"' '/^\[db\]/ { db = 1; next } /^\[/ { db = 0 }
+		db && $1 ~ /^password/ { print $2 }' "$LISTMONK_CONF") \
+	psql -X -At -h 127.0.0.1 -U listmonk -d listmonkdb -v uuid="$LIST_UUID" -f - 2>/dev/null <<'SQL'
+select l.name, l.optin,
+	count(*) filter (where s.status <> 'blocklisted' and case when l.optin = 'double'
+		then sl.status = 'confirmed' else sl.status <> 'unsubscribed' end),
+	count(*) filter (where sl.status = 'confirmed'),
+	count(*) filter (where sl.status = 'unconfirmed'),
+	count(*) filter (where sl.status = 'unsubscribed'),
+	count(*) filter (where sl.created_at > now() - interval '7 days'),
+	count(*) filter (where sl.created_at > now() - interval '30 days'),
+	coalesce(max(sl.created_at)::date::text, 'never'),
+	(select count(*) from campaigns c join campaign_lists cl on cl.campaign_id = c.id
+	 where cl.list_id = l.id and c.status = 'finished')
+from lists l
+left join subscriber_lists sl on sl.list_id = l.id
+left join subscribers s on s.id = sl.subscriber_id
+where l.uuid = :'uuid'
+group by l.id;
+SQL
+)
+
+echo ""
+echo "E-mail list"
+if [ -z "$LISTROW" ]; then
+	echo "  unavailable (psql could not read listmonk's database)"
+else
+	IFS='|' read -r LNAME LOPTIN LREACH LCONF LUNCONF LUNSUB LNEW7 LNEW30 LLAST LSENT <<-EOF
+	$LISTROW
+	EOF
+	echo "  list             $LNAME ($LOPTIN opt-in)"
+	echo "  reachable        $LREACH   ($LCONF confirmed, $LUNCONF unconfirmed, $LUNSUB unsubscribed)"
+	echo "  new signups      $LNEW7 in the last 7 days, $LNEW30 in the last 30 (latest: $LLAST)"
+	echo "  campaigns sent   $LSENT"
+fi
+
 echo ""
 echo "Views per day"
 cut -f1 "$CUR/pv" | sort | uniq -c | awk '{ printf "  %s  %6d\n", $2, $1 }'

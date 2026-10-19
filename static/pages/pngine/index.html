@@ -34,7 +34,9 @@ file of around 1 KB with no dependency at all.
 <a href="/pages/pngine/docs/js-api/">JavaScript API</a></p></div></article><article class="card sl-flex astro-orlrqzck"><p class="title sl-flex astro-orlrqzck"><svg aria-hidden="true" class="icon astro-orlrqzck astro-v5rnpc67" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.333em;"><path d="M21.71 20.29 18 16.61A9 9 0 1 0 16.61 18l3.68 3.68a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.39ZM11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"/></svg><span class="astro-orlrqzck">Inspect</span></p><div class="body astro-orlrqzck"><p>Replay any compiled program against a mock GPU that records calls instead
 of drawing: call traces, per-frame analysis, black-canvas diagnosis, no
 browser needed.
-<a href="/pages/pngine/docs/cli/#inspect">Inspect a payload</a></p></div></article></div><div class="logo-bg" aria-hidden="true"></div><style>
+<a href="/pages/pngine/docs/cli/#inspect">Inspect a payload</a></p></div></article></div><section class="subscribe not-content" aria-labelledby="subscribe-heading"><h2 id="subscribe-heading">Follow pngine by e-mail</h2><p><p>I write about pngine and WebGPU on <a href="https://hugodaniel.com/posts/">hugodaniel.com</a>.
+At most one e-mail a month, with a short recap of new posts. No spam, unsubscribe anytime.</p></p><form method="post" action="https://listas.hugodaniel.com/subscription/form"><input type="hidden" name="l" value="3ba4cbbf-cb6d-4f83-a4d1-b88e169fa120"/><div class="subscribe-hp" aria-hidden="true"><label>Leave this field empty <input type="text" name="nonce" tabindex="-1" autocomplete="off"/></label></div><label class="sr-only" for="subscribe-email">Your e-mail address</label><input id="subscribe-email" type="email" name="email" required placeholder="you@example.com" autocomplete="email"/><button type="submit">Subscribe</button></form><small><p>You’ll get a confirmation e-mail to opt in. Hosted on my own server.
+Prefer a feed? <a href="https://hugodaniel.com/atom.xml">Atom feed</a>.</p></small></section><div class="logo-bg" aria-hidden="true"></div><style>
 .logo-bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
 .logo-bg iframe {
 position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
@@ -47,6 +49,34 @@ background: color-mix(in srgb, var(--sl-color-bg) 55%, transparent);
 }
 :root.has-logo-bg { background: var(--sl-color-bg); }
 :root.has-logo-bg body { background: transparent; }
+
+.subscribe { max-width: 34rem; margin: 3rem auto 1rem; }
+.subscribe h2 { margin: 0 0 0.4rem; font-size: 1.25rem; font-weight: 600; color: var(--sl-color-white); }
+.subscribe p { margin: 0 0 1rem; line-height: 1.5; }
+.subscribe a { color: inherit; text-decoration: underline; text-underline-offset: 0.2em; }
+.subscribe form { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.subscribe input[type="email"] {
+flex: 1 1 16rem; min-width: 0;
+font-size: 1rem; /* 16px avoids iOS zoom */
+padding: 0.6rem 0.9rem;
+color: var(--sl-color-white); background: var(--sl-color-bg);
+border: 1px solid var(--sl-color-gray-5); border-radius: 0.5rem;
+}
+.subscribe input[type="email"]:focus-visible {
+outline: 2px solid var(--sl-color-text-accent); outline-offset: 1px;
+}
+.subscribe button[type="submit"] {
+flex: 0 0 auto; cursor: pointer;
+font-size: 1rem; font-weight: 600; padding: 0.6rem 1.4rem;
+color: var(--sl-color-black); background: var(--sl-color-text-accent);
+border: 0; border-radius: 0.5rem;
+}
+.subscribe button[type="submit"]:focus-visible {
+outline: 2px solid var(--sl-color-text-accent); outline-offset: 2px;
+}
+.subscribe small { display: block; margin-top: 0.75rem; font-size: 0.8rem; color: var(--sl-color-gray-3); }
+/* Honeypot: off-screen, never seen by people. */
+.subscribe-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 </style><script>
 (function () {
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
