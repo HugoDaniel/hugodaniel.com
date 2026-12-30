@@ -1,14 +1,13 @@
 +++
 title = "Drawing 2D SDFs as if they were vector shapes"
-description = "I would like to draw a hole and give it a border."
-date = 2026-12-29
-draft = true
+description = "Who needs vector drawing apps when you got shaders?"
+date = 2026-12-30
 extra = { place = "Amadora", author = "Hugo Daniel", social_img = "/images/sdf-tag-layers.png", class = "narrow-media", modules = ["modules/sdf-tag.js"], related = ["posts/2021-03-24-infinite-grid-with-just-one-square.md", "posts/2023-08-15-sub-problems-sub-pixels.md", "posts/2026-08-07-wgslender-my-wgsl-toolchain.md"] }
 +++
 
 In this post I am going to go about doing stuff in shaders that is commonly done in 2D vector drawing apps, in the hope of trying to reconstruct a part of the mental model of a vector drawing application but inside a fragment shader.
 
-Suppose I would like to draw a hole and give it a border.
+Suppose I would like to draw a hole in a rectangle and give it a border.
 
 In a vector drawing app I would draw a rectangle, put a circle on top of it and move the circle around until it sits exactly where I want it. Then I would select both shapes and click "Subtract".
 
@@ -38,11 +37,11 @@ In a vector drawing app I would group all those layers and then put the group in
 
 For a considerably lower budget version of that idea I have a tag (luggage? baggage? price? who cares, it's just a rectangle) hanging from a pin, with a white dot in it that plays the part of the bow.
 
-With this simple demo I want to show the three coordinate systems that come into play in 2D work, the _local_ coordinate space (the grid on the tag), the _world_ coordinate space (where is the tag placed in the "world", this is the grid on the table), and finally the _screen_ which counts the pixels from top left. 
+Play a bit with the angle and keep an eye on the white dot.
 
-The hole sits 100 units to the left of the center of the tag and the white dot sits 100 units to the right, both have their local coordinate system inside, but are part of the tag local coordinate system, and all of them have some coordinates in the world, and in the screen (if visible).
+The grid on the tag moves with the dot, so its _local_ coordinates stay the same. The dot moves across the grid on the table, so its _world_ coordinates change.
 
-Play a bit with the angle and keep an eye on the coordinates of the white dot and notice that some of them stay static.
+For its _screen_ coordinates I count pixels from the top left corner of the image to the dot.
 
 <figure data-sdf-tag="pin">
   <img src="/images/sdf-tag-pin.png" width="1230" height="642" alt="A blue luggage tag on an orange pin. A white dot marks the opposite end of the tag.">
