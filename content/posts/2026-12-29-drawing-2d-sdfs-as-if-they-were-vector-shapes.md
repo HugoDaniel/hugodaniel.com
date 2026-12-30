@@ -6,21 +6,20 @@ draft = true
 extra = { place = "Amadora", author = "Hugo Daniel", social_img = "/images/sdf-tag-layers.png", class = "narrow-media", modules = ["modules/sdf-tag.js"], related = ["posts/2021-03-24-infinite-grid-with-just-one-square.md", "posts/2023-08-15-sub-problems-sub-pixels.md", "posts/2026-08-07-wgslender-my-wgsl-toolchain.md"] }
 +++
 
-In this post I am going to go about doing stuff in shaders that is commonly done in 2D vector drawing apps.
+In this post I am going to go about doing stuff in shaders that is commonly done in 2D vector drawing apps, in the hope of trying to reconstruct a part of the mental model of a vector drawing application but inside a fragment shader.
 
-I will try to reconstruct a part of the mental model of a vector drawing application but inside a fragment shader.
+Suppose I would like to draw a hole and give it a border.
 
-To start here is a common vector graphics operation: draw a circle on top of a rectangle, move it around until it sits exactly where you want it, and then subtract it to punch a hole in the rectangle.
+In a vector drawing app I would draw a rectangle, put a circle on top of it and move the circle around until it sits exactly where I want it. Then I would select both shapes and click "Subtract".
 
 <video autoplay muted loop playsinline preload="auto" width="1152" height="864" aria-label="The Sketch app is used to draw a rectangle, round its corners, then draw a small circle on top of it and subtract it.">
   <source src="/videos/sketch_tag.webm" type="video/webm">
   <source src="/videos/sketch_tag.mp4" type="video/mp4">
 </video>
 
-In a vector drawing app I would select both shapes and click "Subtract". I have been playing with the same idea in shaders for the [Camaradas demos](https://demozoo.org/groups/140149/), where shapes are declared as 2D Signed Distance Fields (SDFs) instead of the traditional vector approach.
+I have been playing with the same idea in shaders for the [Camaradas demos](https://demozoo.org/groups/140149/). Here I will try to reconstruct part of the mental model of a vector drawing app inside a fragment shader.
 
-Like the vector shapes, the SDFs are also resolution independent but provide a lot of cool niceties we can use easily and almost for free, such as border drawing, many kinds of masks (layer/group masks, knockout masks, masks on masks, live masks, etc... almost free), boolean ops (union, intersection etc..), deformations, new shapes made of blends/morphs of existing shapes, etc... and with simple composition approach we can also separate the shapes/geometry from their drawing style. 
-
+I use 2D signed distance fields (SDFs) for the shapes, that is, instead of using the regular vector primitives made of vertices and curves I will use distances. A circle is done with an SDF by knowing the distance of every pixel to its border, a pixel can be outside, inside or on the edge.
 
 ## Ai laibe iu pikatchoina
 
@@ -31,33 +30,39 @@ Take a look at this scene from the [latest demo we did in Camaradas](https://www
   <source src="/videos/pikatchoina-pendulum.mp4" type="video/mp4">
 </video>
 
-The little yellow square is the main character (pikatchoina), and all of its parts are defined in relative positioning to it, so that they move with it (eyes, mouth, cheeks, head bow).
+The little yellow square/squircle is the main character (pikatchoina) and in it I want to position the eyes, mouth, cheeks and head bow relative to the body (a squircle) and then be done with it, regardless of what the pendulum is up to or where the body ends up.
 
-This is a very common approach in vector tools, we group and let layers have multiple children that can move and be transformed with them. Same thing going up, a layer has multiple parents that can affect it. In pikacthoina I want to position its parts relative to the the body (squircle) and then be done with it, regardless of what the pendulum is up to or where the body ends up. 
-
-This is traditionally done with a transformation stack. Each element has its own internal coordinates (typically from -1 to 1, centered at 0.0) and can be placed inside another element's local coordinates, which in turn live inside yet another element, and so on, until the outermost one sits in screen space where everything finally gets drawn.
+In a vector drawing app I would group all those layers and then put the group inside the pendulum group. In the shader I do much the same thing with a transformation stack where the bow has a position on the square, the square has a position on the pendulum, and so on.
 
 ## Low budget tag
 
-Here is a considerably lower budget version of that idea: a tag (luggage? baggage? price? who cares it's just a rectangle) hanging from a pin, with a white dot drawn on its right. The dot plays the part of being a shape living inside another shape (rectangle), just like the bow in pikatchoina: a shape living inside another shape.
+For a considerably lower budget version of that idea I have a tag (luggage? baggage? price? who cares, it's just a rectangle) hanging from a pin, with a white dot in it that plays the part of the bow.
 
-With this simple demo I want to show the three coordinate systems that come into play in 2D work. The grid on the tag gives me its _local_ coordinates. The grid on the background table gives me _world_ coordinates. _Screen_ coordinates count pixels from the top left.
+With this simple demo I want to show the three coordinate systems that come into play in 2D work, the _local_ coordinate space (the grid on the tag), the _world_ coordinate space (where is the tag placed in the "world", this is the grid on the table), and finally the _screen_ which counts the pixels from top left. 
 
-Relative to the center of the tag, the hole sits 100 units to its left and the dot always sits 100 units to its right.
+The hole sits 100 units to the left of the center of the tag and the white dot sits 100 units to the right, both have their local coordinate system inside, but are part of the tag local coordinate system, and all of them have some coordinates in the world, and in the screen (if visible).
 
-Play a bit with the angle and keep an eye on the coordinates of the white dot.
+Play a bit with the angle and keep an eye on the coordinates of the white dot and notice that some of them stay static.
 
 <figure data-sdf-tag="pin">
   <img src="/images/sdf-tag-pin.png" width="1230" height="642" alt="A blue luggage tag on an orange pin. A white dot marks the opposite end of the tag.">
 </figure>
 
+### Only cams
+
+Cameras are cool because they allow us to maintain the scene in its world coordinats and only change which parts of it that are being visible.
+
+For instance the zoom in the example, only the screen coordinates change, as the tag is still in the same place on the table.
+
+In pikatchoina I used a camera to pan and zoom around a much bigger scene, and introducing elements or animating them as we pan around.
+
 ### Going back and forth
 
-Using the same mental model as the layers panel in a vector editing tool, we can build very complex 2D scenes simply by nesting shapes inside other shapes local transformations.  
+When I am putting together a more complicated scene I like to think of the layers panel in vector drawing apps. These layer panels tend to reflect the hierarchy that we have in a given area, and each layer can be positioned inside another layer and be affected by its hierarchy of changes.
 
-<img src="/images/sketch_complex.png" alt="Sketch app with a Frame with a scene of a UFO lifting a person, the image shows the layers panel with all layers in the frame">
+<img src="/images/sketch_complex.png" alt="Sketch showing a UFO lifting a person and the layers that make up the scene.">
 
-Each of these 2D spaces can be defined with a matrix. This also translates to SDFs, I like to keep a `Transform` struct per element, and in my case I've found it handy to have it hold two matrices instead of just one.
+In the shader I keep a `Transform` struct per element that holds two matrices instead of just one.
 
 ```wgsl
 struct Transform {
@@ -66,13 +71,13 @@ struct Transform {
 }
 ```
 
-The forward matrix brings stuff into the element's space, and the inverse matrix brings stuff back out of it. Granted, I could invert the forward matrix and keep only one around, but WGSL, like other shading languages, [does not have a method to invert a matrix](https://github.com/gpuweb/gpuweb/issues/2580). Besides, I like to pay my sacrifices to the gods of memory vs compute tradeoffs.  
+I use `tag.fwd` to take a point on the tag (say, the white dot) out to the parent (which is table in the example above). I use `tag.inv` to go the other way and find out where the point I am painting falls on the tag.
+
+I know I could keep just the forward matrix and invert it myself, but WGSL [does not have a built-in function to invert a matrix](https://github.com/gpuweb/gpuweb/issues/2580) and besides, I like to pay my sacrifices to the gods of memory vs compute tradeoffs.
 
 ## Don't be a poser
 
-There are likely some more elegant ways to compose transformations in SDF logic, but I just go with the default boring transformation stack way of doing things.
-
-I use a helper called `pose(position, angle)` that returns a `Transform` whose `.fwd` matrix rotates around the origin and then translates to `position` (the `.inv` matrix undoes the translation first, then the rotation). It is very useful when dealing with anchor points and plays an important part of my helper toolkit of composing SDF spaces together.
+I use a helper called `pose(position, angle)` that returns a `Transform` whose `.fwd` matrix rotates around the origin and then translates to `position`. The `.inv` matrix undoes the translation first, then the rotation.
 
 <details class="sdf-pose">
 <summary>The WGSL for pose</summary>
@@ -96,19 +101,15 @@ fn pose(t: vec2f, angle: f32) -> Transform {
 
 </details>
 
-Here is an example of using an anchor point to pin a rotation.
-
-To rotate around the hole I first shift the tag so that the hole is placed at the center. I call that translation `offset`. With the hole now at the origin, the second transform (`pin`) rotates the tag around the hole and places it on the orange pin.
-
-The CPU sends uniforms to the shader in the `u` variable: the slider's angle in radians, plus the other settings.
+For rotation anchor points I offset the shape so that the anchor point is at the center, and the apply pose again to bring it back to where it was and rotate at the same time:
 
 ```wgsl
 let hole = vec2f(-100, 0);
-let offset = pose(-hole, 0.0);  // -(-100) gives us the 100.
-let pin = pose(vec2f(-100, 0), u.angle);
+let offset = pose(-hole, 0.0);
+let pin = pose(vec2f(-100, 0), u.angle);  // Slider angle in radians.
 ```
 
-I want the tag to follow the pin, much like a child follows its parent in a group. To compose both `Transform`s into a single one I can use, I apply the child's offset first and the parent's transform second (the matrix on the right acts first). On the way back, I reverse the order.
+Once I have the tag hanging from the pin, I would like to forget all about how I got it there. I use a generic simple `compose` function that puts two transforms together and out comes another `Transform` that takes me all the way from the tag to the table and back.
 
 ```wgsl
 fn compose(parent: Transform, child: Transform) -> Transform {
@@ -116,24 +117,18 @@ fn compose(parent: Transform, child: Transform) -> Transform {
 }
 ```
 
-For the `tag` I just need to combine the pin with the offset, and then use this resulting transformation to get its inner parts coordinates as if they are static, like for white dot's position on the background table I just multiply its local position by `tag.fwd`.
+This means that the tag is the composition of the pin and offset above, and I then just use the `tag` output transform around.
 
 ```wgsl
 var tag = compose(pin, offset);
 let tip = (tag.fwd * vec3f(100, 0, 1)).xy;
 ```
 
-### Only cams
-
-A camera is another cool concept to stack on top of all this: an independent way to pan and zoom across a set of elements, each with its own `Transform`.
-
-With a camera I can draw and compose a big scene and then show only the parts that matter, panning and zooming around as they happen. Camera work is the base for a few scenes in the pikatchoina demo.
-
 ### Might as well draw the other eye
 
-I put the smiley on a yellow sticker with its center halfway between the eyes, at the tag position of `(80, 0)`.
+Composing transforms is super useful and can be used to create complex shapes that are just made of simple SDFs primitives. 
 
-Turn the sticker around and the numbers follow the pupil on the right.
+Here is a sticker on the tag that can be turn around: 
 
 <figure data-sdf-tag="sticker">
   <img src="/images/sdf-tag-sticker.png" width="1000" height="520" alt="A yellow smiley sticker on the blue tag. Both pupils are looking to the right.">
@@ -147,9 +142,9 @@ let leftEye = compose(sticker, pose(vec2f(-20, 0), 0.0));
 let rightEye = compose(sticker, pose(vec2f(20, 0), 0.0));
 ```
 
-I keep `pin` around to draw the orange bit and `sticker` to draw the other eye. That is my matrix stack, I can land in the middle of the face if I walk 20 units to the right of `leftEye`.
+I can still use `pin` to draw the orange bit and `sticker` to draw the face.
 
-This also lets me draw both eyes with a single `drawEye(world, eye)` call per eye. Then `eye.fwd` takes the pupil all the way to the background grid, and `eye.inv` brings the point I am painting back into the eye.
+This also lets me draw both eyes with a single `drawEye(world, eye)` call per eye, where `eye.fwd` takes the pupil all the way to the background grid, and `eye.inv` brings the point I am painting back into the eye.
 
 ```wgsl
 let pupil = (eye.fwd * vec3f(5, 0, 1)).xy;
@@ -158,81 +153,87 @@ let inEye = (eye.inv * vec3f(world, 1)).xy;
 
 ## Drawing the hole
 
-Back on the tag, we can draw the circle and remove it, as was the original intention.
+Back to the hole I wanted to draw in the first place.
 
-For the tag body I use `roundBox`. It takes the point, half the size of the rectangle, and the corner radius. My go-to place for these functions is [Inigo Quilez's list](https://iquilezles.org/articles/distfunctions2d/).
+For the tag body I use `roundBox` to draw a rectangle with rounded corners, there are a lot of these 2D functions in [Inigo Quilez's list](https://iquilezles.org/articles/distfunctions2d/).
 
 ```wgsl
-// p is the tag space
+let p = (tag.inv * vec3f(world, 1)).xy;
 let tagBody = roundBox(p, vec2f(140, 74), 24.0);
-let cutter = length(p - hole) - u.radius;
-//         ^^ the circle
+let cutter = length(p - hole) - u.radius; // the circle
 ```
 
-SDFs make this kind of subtraction feel natural:
+Then subtract it, in SDF jargon this means doing the max of the two distances (intersection) but with one of them flipped so that it gets removed from the inside of the other (distance is negative inside of a shape). 
+
 ```wgsl
 let d = max(tagBody, -cutter);
 ```
 
-This `max` is the subtraction operation of CSG (Constructive Solid Geometry) — a set of operations that SDFs make easy: `max(tagBody, cutter)` for the intersection, and `min(tagBody, cutter)` for the union.
+That is my "Subtract" button, for the other common CSG (Constructive Solid Geometry) operations I use `max(tagBody, cutter)` for the intersection and `min(tagBody, cutter)` for the union.
 
 ### A border around the hole
 
-In SDFs, CSG is not the only thing that is one operation away: drawing the border of a shape is too. `abs(d)` is the distance to the edge, so a stroke can grow from it in both directions (inside and outside of the shape).
+After the subtraction, `d` is zero along the outside edge of the tag and all the way around the hole.
 
-SDFs automatically give us the three regions of any shape: the inside (d < 0), the outside (d > 0), and the edge (d == 0).
-
-For a border 6 units wide I want 3 units on either side of the edge. At -3 and +3 I want the same thing, so with `abs()` I can ignore the sign and use `abs(d) < 3` — the condition that draws the border whenever the code is within 3 units of d == 0.
-
-With the border in our playground we can then smooth it out. I like to use `fwidth(d)` (an estimate of how much the distance varies across a pixel, a commonly used op for anti-aliasing) together with a `smoothstep` so the mask ramps from 0 to 1.
+For a border 6 units wide I want 3 units on either side of the edge, 3 and -3, but I can ignore the sign and use `abs(d) < 3` as the condition to know if this pixel is part of the border.
 
 ```wgsl
-// d < 0 is inside, d > 0 is outside, d == 0 is the edge.
+let h = u.width * 0.5;  // 3 for a 6-unit border
 let inside = d < 0.0;
-
-// abs(d) is the distance to the edge, from either side,
-// so the border is wherever it stays under half the width.
-let h = u.width * 0.5;  // 3 for the 6-unit border above
 let border = abs(d) < h;
+```
 
-// Both are hard masks. To smooth them out, ramp from 0 to 1
-// across one pixel. fwidth(d) is how much d varies across it.
+This works but makes the edges too hard, to smooth them out I use `fwidth(d)` to estimate how much the distance varies across a pixel, then use `smoothstep` around the same two cutoffs.
+
+```wgsl
 let aa = fwidth(d);
 let fill = 1.0 - smoothstep(-aa, aa, d);
 let stroke = 1.0 - smoothstep(h - aa, h + aa, abs(d));
 ```
 
-For the gradient I use `mix(gold, coral, t)`, mix does a lerp between two things, in this case it is used to blend two colors as `t` goes from 0 to 1 across the tag. You can also see each mask in black and white.
+For the gradient I use `mix(gold, coral, t)`, this function is the WGSL linear interpolation function (lerp), which means we can go from one color to another accross the tag (t) and get that nice gradient from gold to coral.
 
 <figure data-sdf-tag="paint">
   <img src="/images/sdf-tag-paint.png" width="1230" height="642" alt="A gradient fills the tag. The same dark blue border goes around the tag and the hole.">
 </figure>
 
-I particularly like getting a border around the hole for free ("free" as in beer with the price of drawing the border around the rectangle).
+I particularly like getting a border around the hole for free ("free" as in beer, where beer costs the price of drawing the border around the rectangle).
 
-### Daily mix of a poor-man squircle 
+### Daily mix of a poor man's squircle
 
-We can morph SDFs between one another, and while trying a few different approaches to do a squircle with some friends, we ended up going with the simple battle-tested mix of a circle and a square. Mix as in the WGSL function `mix` (the same used for the gradient) that does linear interpolation.
+Remember the yellow squircle in pikatchoina? After trying a few ways of drawing a squircle with some friends, we ended up mixing a square and a circle. Same `mix` as in the gradient, only this time we interpolate between two distances, effectively morphing the shapes, we can do this with any complex or composed SDF shape.
 
-Try it out, and see which ratio gives out the squircle you like the most:
+```wgsl
+let square = roundBox(world, vec2f(75), u.corner);
+let circle = length(world) - 75.0;
+let d = mix(square, circle, u.mixAmount);
+```
+
+Try it out and see which ratio gives you the squircle you like the most.
 
 <figure data-sdf-tag="squircle">
   <img src="/images/sdf-tag-squircle.svg" width="1000" height="520" alt="A yellow squircle with a thick black border, halfway between a square and a circle.">
 </figure>
 
-## Pre-multiplied layers
+## Premultiplied layers
 
-Another tool in the SDF vector toolkit is using premultiplied alpha when drawing the final image. That is, you keep the color in a vec4f just like normal people do, but then its r,g,b components are kept already multiplied with the alpha instead of being solid:
+I replaced the gradient on the tag with a little landscape, made of two big circles for the hills and, for the sake of variety, a circle for the sun.
+
+Try fading the hills as a group and then each hill separately.
+
+<figure data-sdf-tag="layers">
+  <img src="/images/sdf-tag-layers.png" width="1230" height="642" alt="A green hill in front of a blue one, with a red sun above them. The grid shows through the hole.">
+</figure>
+
+I like to use premultiplied alpha when I paint a shape, the "rgb" components of a color are already multiplied with the alpha, and well the alpha is just alpha.
 
 ```wgsl
-fn paint(ink: vec3f, a: f32) -> vec4f {
-  return vec4f(ink * a, a);
+fn paint(color: vec3f, a: f32) -> vec4f {
+  return vec4f(color * a, a);
 }
 ```
 
-Why bother? This allows for the final image rendering order to be easily composed in the shader, as a last pass after the geometry is done, no need to keep track of blending because it is always carried over.
-
-To put the foreground (`fg`) over the background (`bg`) I just add it to whatever is still visible of the background. At 0.4 alpha (`fg.a`) we see 60% of the background. Here is the `over` that I use a lot when deciding the rendering order of things:
+This allows me to use a "mix" style approach to the layers drawing order in a simple composable function: 
 
 ```wgsl
 fn over(bg: vec4f, fg: vec4f) -> vec4f {
@@ -240,55 +241,54 @@ fn over(bg: vec4f, fg: vec4f) -> vec4f {
 }
 ```
 
-I can fade each hill or fade the group. At 50% opacity, what should the alpha be where the hills overlap? (once an opaque sky is back there, the answer is always 100%, work it out before the sky goes in behind them).
+To bring the blue hill to the front I just swap the arguments to `over`.
 
-<figure data-sdf-tag="layers">
-  <img src="/images/sdf-tag-layers.png" width="1230" height="642" alt="A green hill in front of a blue one, with a red sun above them. The grid shows through the hole.">
-</figure>
+What I like about `over` is that it does for layers what `compose` does for transforms where I put two layers together and get another layer.
 
-Through the green hill I can see 50% of the blue hill, which was itself already at 50% opacity, that gives us 50% + 25% = 75%. Click "Group" and we get 50% throughout.
-
-Here `back` and `front` are the two opaque hills with the colors are premultiplied, I can multiply the whole layer by the opacity from the slider (`u.opacity`, between 0 and 1).
+Do you want one hill or a whole group? who cares, the result is still premultiplied, so I just multiply the `vec4f` by the opacity to fade it.
 
 ```wgsl
-let separately = over(back * u.opacity, front * u.opacity);
 let together = over(back, front) * u.opacity;
+let separately = over(back * u.opacity, front * u.opacity);
 ```
 
-To bring the blue hill to the front, all I did was swap the arguments to `over`, which could also be done without premultiplied colors, but this expressive elegance composes nicely and speaks to me in a tone I really like.
+And if I use the tag's `fill` as the opacity of the whole landscape, I have myself a mask.
 
 ### The landscape is a lie!
 
-Every shape in the scene has a coordinate system of its own. The tag paints from `p`, the hills from `q`, and they are distinct, but we can make them feel like they are the same by making them travel together and a mask (which is just a fill that is painted with another set of SDFs instead of a solid color).
+What if I had an opacity slider per pixel?
 
-This mask works as a clipping region for whatever is in the fill of it, in this case the landscape. The illusion of having them share some attributes even survives rotation, because the hills happen to share the tag's angle. It is the slide that gives it away when the window moves but the view behind it does not.
+I would turn it all the way up on the tag, all the way down outside it and in the hole, and leave it somewhere in between along the edges.
+
+Hang on, I have already drawn that. Go back a bit and select "Fill mask".
+
+When I put the hills over the sky I still get a premultiplied color. So I can fade the whole landscape just like I faded the hills, only this time I use `fill` in place of `u.opacity`.
 
 ```wgsl
-let p = toTag(world);   // this pixel, as the tag sees it
-let q = toTable(world); // this pixel, as the table sees it
-
-let hillsAt = select(q, p, printedOnTag); 
-let landscape = drawHills(hillsAt);
-
-let result = over(landscape * fill, border); // window, then border on top
+let landscape = over(sky, hills);
+let clipped = landscape * fill; // mask!
 ```
 
-Slide the tag again. The sun now rides along with it, just like the white dot.
+The mask tells me how much of the landscape I get to see at each point. It says absolutely nothing about where I put the sun.
+
+I gave the tag and the landscape the same rotation to help sell the lie, they rotate together, but then it's the translation that gives it away.
+
+If I apply it to the mask alone I get a little window onto the landscape but if I apply it to both I get the landscape feel like it is printed on the tag (and it is, shaders are printers, so it arguably is printed by "logic").
 
 ### And the bow?
 
-In [pikatchoina](https://www.youtube.com/watch?v=e9bDzH-ZOeA&t=56s) the bow is made up of 3 quadrilaterals drawn in the local coordinates of the yellow square. I used `min` to join them and filled the whole thing with a solid color.
+In [pikatchoina](https://www.youtube.com/watch?v=e9bDzH-ZOeA&t=56s) the head bow is made up of 3 quadrilaterals drawn in the local coordinates of the yellow square. I used `min` to join them and filled the whole thing with a solid color.
 
-This being a demoscene production, I had to put a tunnel somewhere, and not just any tunnel, this is the bonzomatic default tunnel ahah.
+This being a demoscene production, I had to put a tunnel somewhere and not just any tunnel! This is the Bonzomatic default tunnel ahah.
 
 <div class="sdf-bows">
   <img src="/images/pikatchoina-bow-solid.png" width="1440" height="1080" alt="The yellow square hanging from the pendulum with a solid pink bow.">
   <img src="/images/pikatchoina-bow-tunnel.png" width="1440" height="1080" alt="The same bow filled with a pink tunnel centered on the knot.">
 </div>
 
-The nice thing about using the coordinates of the square for the tunnel as well is that I can draw a single tunnel across the 3 pieces of the bow and have its center stay put in the knot.
+I did much the same thing here as with the landscape printed on the tag. I used the bow as a mask and drew a single tunnel across all 3 pieces in the coordinates of the square. That way the center of the tunnel stays put in the knot.
 
-Somewhere in between these two pictures [the square fell off the clock](https://www.youtube.com/watch?v=e9bDzH-ZOeA&t=22s) using these same techniques.  
+Somewhere in between these two pictures [the square fell off the clock](https://www.youtube.com/watch?v=e9bDzH-ZOeA&t=22s).
 
 <video autoplay muted loop playsinline preload="auto" width="1152" height="864" aria-label="The yellow square wakes up, comes loose from the pendulum and spins away with its pink bow still in place.">
   <source src="/videos/pikatchoina-fall.webm" type="video/webm">
@@ -296,16 +296,6 @@ Somewhere in between these two pictures [the square fell off the clock](https://
 </video>
 
 As far as the square is concerned, the bow hasn't moved.
-
-
-## Conclusion
-
-I present three concepts that allow for a layered approach to 2D SDFs and approximate its conceptual model to the one of vector drawing apps:
-
-1. a hierarhcy of stacked transformations that can be used to pose SDFs around and compose them in relation to each other
-1. SDF tricks like drawing borders and using boolean ops and using mix to morph shapes 
-1. composing the drawing order through pre-multiplied alpha
-
 
 <style>
 .sdf-pose summary { cursor: pointer; font-weight: 500; }
