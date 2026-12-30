@@ -34,15 +34,16 @@ wgslender:
 # fences:check) after any engine bump; they compare the snapshots in the repo
 # against the sibling pngine checkout.
 pngine:
-	pnpm --dir ../site-pngine build
+	pnpm --dir ../pngine/site build
 	rm -rf static/pages/pngine
 	mkdir -p static/pages/pngine
-	cp -R ../site-pngine/dist/. static/pages/pngine/
+	cp -R ../pngine/site/dist/. static/pages/pngine/
 
 llms:
 	bin/gen-llms.py
 
 # Start a new draft post with today's date: make draft title="My Post Title"
+new:
 draft:
 	@bin/new-draft.py "$(title)"
 
@@ -50,7 +51,8 @@ draft:
 stats:
 	@ssh example.com 'sh -s' < bin/server-stats.sh
 
-build: miniray boredom sjon colorpicker wgslender pngine llms
+# Keep the checked-in miniray page and its deprecation notice on normal builds.
+build: boredom sjon colorpicker wgslender pngine llms
 	zola build
 
 .PHONY: capsule publish-capsule build sign-feed publish refresh-static documentation miniray boredom sjon colorpicker wgslender pngine llms draft stats

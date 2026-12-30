@@ -94,11 +94,30 @@ string and **neither repairable at the reference**:
 Either way the member set is unknown, so references into it are reported as
 neither valid nor invalid. Silence there is the design, not a missed check.
 
+A host reports each declared name as an identity keyed by
+`(registry, scope, symbol)`, so a tool can keep its place across an edit.
+
+## Two rules that read like bugs
+
+- **Opaque slots.** A key declared `:walk-opaque true` is typed and not
+  read: nothing inside it is checked, defaulted, or registered. A
+  `(phrase :name x)` written inside one is not a cross-ref target, so a
+  reference to `x` is `not_cross_ref` with the declaration in plain
+  sight. Repair by moving the declaration out of the slot, never by
+  respelling the reference.
+- **Variant defaults.** An omitted key inside a discriminated form's
+  active variant takes its `:default`, and a defaulted discriminant
+  selects a variant. A `path` ending in `default` is about a value you
+  never wrote: declare what the default names, or write the key.
+
 ## The repair loop
 
 ```
 1. Write the .sjon document.
 2. sjon validate FILE --format=json --no-project
+   Manifest in its own file: sjon validate --against MANIFEST FILE
+   composes MANIFEST, one newline, then FILE with no project discovery;
+   so a FILE span shifts by MANIFEST's byte length + 1.
 3. diagnostics == [] and exit 0  →  done.
 4. Else take the FIRST diagnostic and repair by its `code` and `path`:
      code = what rule broke   (stable across hosts; match on THIS)

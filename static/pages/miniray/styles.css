@@ -88,8 +88,14 @@
 
   header p {
     margin-top: var(--spacing-sm);
-    color: var(--color-text-muted);
     font-size: var(--font-size-sm);
+    text-wrap: balance;
+  }
+
+  header a {
+    color: color-mix(in srgb, var(--color-primary) 65%, var(--color-text));
+    font-weight: 600;
+    text-underline-offset: 0.15em;
   }
 
   main {
